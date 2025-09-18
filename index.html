@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>KEXPRESS — Instant Grocery (Mobile-style)</title>
+<meta name="description" content="KEXPRESS — Blinkit-style mobile-first clone. Add to cart, search, categories, dark mode, cart drawer.">
+
+<style>
+:root{
+    --brand: #ff5e00;        /* KEXPRESS yellow */
+    --accent: #121212;       /* dark accent */
+    --bg: #fbfbfb;
+    --card: #ffffff;
+    --muted: #6b6b6b;
+    --success: #00b657;
+    --danger: #ff4b4b;
+    --glass: rgba(0,0,0,0.04);
+    --radius: 14px;
+    font-synthesis: none;
+  }
+
+  /* Dark theme tokens */
+  body.dark {
+    --bg: #0f1113;
+    --card: #121416;
+    --muted: #a9a9a9;
+    --glass: rgba(255,255,255,0.03);
+    --accent: #f5f5f5;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--accent);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    line-height:1.2;
+    padding-bottom:78px; /* for bottom nav */
+  }
+
+  /* App frame (center for wider screens) */
+  .app {
+    max-width:420px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* Top bar (location & search) */
+  header.appbar{
+    position:sticky; top:0; z-index:30;
+    background:linear-gradient(180deg, rgba(255,212,0,0.06), transparent);
+    padding:10px 12px;
+    backdrop-filter: blur(6px);
+    border-bottom:1px solid var(--glass);
+  }
+  .top-row{
+    display:flex; align-items:center; gap:10px;
+  }
+  .brand {
+    display:flex; align-items:center; gap:8px; cursor:pointer;
+  }
+  .brand .logo{
+    width:44px;height:44px;border-radius:10px;background:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:800;color:#111;font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,0.08);
+  }
+  .brand .txt{font-weight:800;font-size:15px}
+  .location {
+    flex:1;
+    font-size:12px;color:var(--muted);
+    display:flex;flex-direction:column;
+  }
+  .location .where{font-weight:700;color:var(--accent);font-size:13px}
+  .search-row{
+    margin-top:8px; display:flex; gap:8px;
+  }
+  .search {
+    flex:1; display:flex; align-items:center; gap:8px;
+    background:var(--card); padding:10px;border-radius:10px;border:1px solid var(--glass);
+  }
+  .search input{
+    border:0; outline:0; background:transparent; font-size:14px; color:inherit; width:100%;
+  }
+  .icon-btn{
+    width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--glass);cursor:pointer;
+  }
+
+  /* Categories (scrollable) */
+  .cats {
+    display:flex; gap:10px; padding:12px; overflow-x:auto; -webkit-overflow-scrolling:touch;
+  }
+  .cat {
+    flex:0 0 auto; width:84px; text-align:center; font-size:12px;
+  }
+  .cat .circle{
+    width:64px;height:64px;border-radius:18px;background:var(--card);display:flex;align-items:center;justify-content:center;margin:0 auto 8px;border:1px solid var(--glass);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.04);
+  }
+  .cat.active .circle{background:var(--brand); color:#111; border-color:transparent}
+  .cat p{margin:0;color:var(--muted)}
+
+  /* Content area */
+  .content {padding:12px;}
+
+  /* Promo / hero strip */
+  .hero {
+    background: linear-gradient(90deg, rgba(255,212,0,0.12), transparent);
+    border-radius:12px; padding:12px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; border:1px solid var(--glass);
+  }
+  .hero .left{font-weight:800}
+  .hero .right{font-size:12px;color:var(--muted)}
+
+  /* Product list (card) */
+  .product-list{display:flex; flex-direction:column; gap:12px}
+  .product {
+    display:flex; gap:12px; align-items:center; background:var(--card); padding:12px; border-radius:12px; box-shadow:0 8px 18px rgba(0,0,0,0.04); border:1px solid var(--glass);
+  }
+  .product .img{
+    width:84px;height:84px;border-radius:10px;background:linear-gradient(180deg,#fff,#eee);display:flex;align-items:center;justify-content:center;font-size:28px;color:#bbb;flex-shrink:0;
+    overflow: hidden;
+  }
+  .product .img img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    cursor: pointer; /* Added for clickability */
+  }
+  .product .meta{flex:1;display:flex;flex-direction:column;gap:6px}
+  .product .title{font-weight:700;font-size:15px;color:var(--accent)}
+  .product .sub{font-size:13px;color:var(--muted)}
+  .product .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .price{font-weight:900}
+  .badge{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--glass);background:transparent;color:var(--muted)}
+
+  /* Add button & qty */
+  .add-wrap{display:flex;align-items:center;gap:8px}
+  .add-btn{
+    background:var(--brand); color:#111; border:0;padding:8px 12px;border-radius:10px;font-weight:800;cursor:pointer; box-shadow:0 6px 12px rgba(0,0,0,0.06);
+  }
+  .qty {
+    display:flex;align-items:center;border-radius:10px;overflow:hidden;border:1px solid var(--glass);
+    background:var(--card);
+  }
+  .qty button{padding:8px 10px;border:0;background:transparent;cursor:pointer;font-weight:700}
+  .qty .count{min-width:26px;text-align:center;padding:6px 4px;font-weight:800}
+
+  /* Floating cart pill */
+  .cart-pill{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:86px;
+    background:linear-gradient(90deg,var(--brand), #f3c000);
+    padding:10px 16px;border-radius:999px; display:flex; gap:12px; align-items:center; box-shadow:0 18px 40px rgba(0,0,0,0.18); z-index:28;
+    color:#111;font-weight:800; cursor:pointer;
+  }
+  .cart-pill .items{background:rgba(0,0,0,0.06);padding:6px 8px;border-radius:999px;font-weight:700}
+
+  /* Cart drawer */
+  .cart-drawer{
+    position:fixed; right:12px; bottom:12px; top:12px; width:92%; max-width:420px; transform:translateX(110%); transition:transform .32s cubic-bezier(.2,.9,.3,1); z-index:60;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.28);
+  }
+  .cart-drawer.open{transform:translateX(0)}
+  .cart-panel{
+    height:100%; background:var(--card); border-radius:16px; display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--glass);
+  }
+  .cart-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--glass)}
+  .cart-body{flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:12px}
+  .cart-item{display:flex; gap:10px; align-items:center}
+  .cart-item .ci-img{width:56px;height:56px;border-radius:10px;background:var(--glass);display:flex;align-items:center;justify-content:center}
+  .cart-foot{padding:12px;border-top:1px solid var(--glass); display:flex; flex-direction:column; gap:8px}
+
+  /* Bottom navigation (mobile app style) */
+  .bottom-nav{
+    position:fixed; left:0; right:0; bottom:0; height:66px; background:var(--card); border-top:1px solid var(--glass);
+    display:flex; justify-content:space-around; align-items:center; z-index:50;
+  }
+  .nav-item{display:flex;flex-direction:column;align-items:center;font-size:12px;color:var(--muted); gap:4px; cursor:pointer}
+  .nav-item.active{color:var(--accent); font-weight:800}
+
+  /* Image Modal Styles */
+  .image-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.85);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s, visibility 0.3s;
+  }
+  .image-modal.visible {
+    visibility: visible;
+    opacity: 1;
+  }
+  .image-modal .modal-content {
+    position: relative;
+    max-width: 90%;
+    max-height: 90%;
+  }
+  .image-modal .modal-content img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .image-modal .close-btn {
+    position: absolute;
+    top: 15px;
+    right: 25px;
+    color: #fff;
+    font-size: 35px;
+    font-weight: bold;
+    transition: 0.3s;
+    cursor: pointer;
+    background: none;
+    border: none;
+  }
+  .image-modal .close-btn:hover,
+  .image-modal .close-btn:focus {
+    color: #bbb;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  /* Utilities */
+  .small{font-size:12px;color:var(--muted)}
+  .center{display:flex;align-items:center;justify-content:center}
+  .hidden{display:none}
+
+
+
+
+
+  /* Responsiveness (app is mobile-first) */
+  @media(min-width:420px){
+    body{background:linear-gradient(180deg,var(--bg),#fff)}
+    .app{box-shadow: 0 20px 60px rgba(0,0,0,0.05); border-radius:12px; margin:18px auto;}
+    .cart-drawer{right:24px; width:380px}
+    .cart-pill{left:auto; right:24px; transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <header class="appbar" id="appbar">
+    <div class="top-row">
+      <div class="brand" id="homeBtn" title="Go home">
+        <div class="logo"   ><img src="kex.jpg" style="border-radius: 20px;" height="42px" width="42px" ></div> 
+
+
+
+        <div>
+          <div class="txt">KEXPRESS</div>
+          <div class="small">Instant groceries</div>
+        </div>
+      </div>
+
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <button id="themeToggle" class="icon-btn" title="Theme">🌙</button>
+        <button id="openCartTop" class="icon-btn" title="Open cart">🛒</button>
+      </div>
+    </div>
+
+    <div class="search-row">
+      <div class="search" role="search">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/><circle cx="11" cy="11" r="6.2" stroke="currentColor" stroke-width="1.6"/></svg>
+        <input id="search" inputmode="search" autocomplete="off" placeholder="Search for products, e.g. milk, maggi..." aria-label="Search products">
+      </div>
+    </div>
+
+    <div style="margin-top:10px; display:flex; gap:8px; align-items:center;">
+      <div class="location" style="flex:1">
+        <div class="small">Delivering to</div>
+        <div class="where" id="locationBtn">panki kanpur </div>
+      </div>
+      <div class="small center" style="min-width:68px; padding:8px 10px; border-radius:10px; background:var(--card); border:1px solid var(--glass); cursor:pointer;" id="timeEst">
+        10-15 min
+      </div>
+    </div>
+
+ <div id="servicePopup" style="position:fixed;inset:0;background:rgba(0,0,0,0.5);display:none;align-items:center;justify-content:center;z-index:100;">
+    <div style="background:var(--card);padding:20px;border-radius:16px;text-align:center;width:80%;max-width:320px;box-shadow:0 20px 40px rgba(0,0,0,0.2);transform:scale(0.8);opacity:0;transition:all 0.3s ease;" id="popupBox">
+      <h3 style="margin:0;font-size:16px;font-weight:800;color:var(--accent);">Service Unavailable</h3>
+      <p style="font-size:14px;color:var(--muted);margin:12px 0 16px;">Sorry, अभी आपके location पर KEXPRESS service available नहीं है 🚫</p>
+      <button onclick="closePopup()" style="background:var(--brand);border:0;padding:10px 16px;border-radius:10px;font-weight:800;cursor:pointer;color:#111;">Okay</button>
+    </div>
+  </div>
+
+  </header>
+
+  <div class="cats" id="cats">
+    </div>
+
+  <main class="content" id="content">
+    <div class="hero">
+      <div class="left">Free delivery on orders above ₹249</div>
+      <div class="right small">Fast & fresh • 20k+ products<br>
+<br>
+
+        At KExpress, we bring you everything you need – from fresh fruits & vegetables to daily groceries, household essentials, and even electronic items.<br>
+<br>
+✅ Free Delivery – No extra charges, straight to your doorstep.<br>
+<br>
+✅ Starting at just ₹20 – Order anything, even the smallest item, without worry.<br>
+<br>
+
+✅ Wide Range of Products – Food, groceries, fresh produce, and electronics – all in one place.<br>
+<br>
+✅ Easy & Fast Service – Simple ordering and quick delivery you can rely on.<br>
+<br>
+
+With KExpress, shopping is made simple, affordable, and convenient.<br>
+Why step out when KExpress brings it all to you – free of cost!</p>
+
+
+
+
+
+
+
+
+
+
+      </div>
+    </div>
+
+    <section>
+      <div class="product-list" id="productList">
+        </div>
+    </section>
+  </main>
+
+  <section class="content" id="about" style="margin-bottom:100px">
+    <div style="background:var(--card); padding:16px; border-radius:12px; border:1px solid var(--glass); box-shadow:0 6px 12px rgba(0,0,0,0.06);">
+      <h2 style="margin-top:0; font-size:16px; font-weight:800; color:var(--accent);">Contact Us</h2>
+      <p style="font-size:14px; color:var(--muted); line-height:1.6;">
+        RRG-192 SUNDER NAGAR PANKI KANPUR , NEAR NARYANA HOSPITAL PANKI MAIN BRANCH-KEXPRESS
+      </p>
+      <p style="font-size:14px; color:var(--muted); line-height:1.6;">
+        📞 Phone: <a href="tel:+919369604917" style="color:var(--accent);text-decoration:none;">+91 93696 04917</a><br>
+        💬 WhatsApp: <a href="https://wa.me/919369604917" target="_blank" style="color:var(--accent);text-decoration:none;">Chat on WhatsApp</a>
+<br>
+<br>
+free of cost!<br>
+
+📍 Currently available only in Panki, Kanpur
+<br>
+
+
+
+      </p>
+    </div>
+  </section>
+
+  <div class="cart-pill" id="cartPill" title="Open cart" style="display:none">
+    <div style="font-size:16px">🛒</div>
+    <div>
+      <div style="font-size:13px">View Cart</div>
+      <div class="small"> <span id="cartCountP">0</span> items • <strong id="cartTotalP">₹0</strong></div>
+    </div>
+  </div
+>
+  <div class="cart-drawer" id="cartDrawer" aria-hidden="true">
+    <div class="cart-panel">
+      <div class="cart-head">
+        <div>
+          <div style="font-weight:900">Your Cart</div>
+          <div class="small" id="cartSubtitle">0 items</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button id="clearCartTop" class="icon-btn" title="Clear cart">🗑️</button>
+          <button id="closeCart" class="icon-btn" title="Close">✕</button>
+        </div>
+      </div>
+
+      <div class="cart-body" id="cartBody">
+        </div>
+
+      <div class="cart-foot">
+        <input type="text" id="custName" placeholder="Full Name" style="width:100%;padding:8px;margin:5px 0;border:1px solid var(--glass);border-radius:8px;">
+        <input type="tel" id="custPhone" placeholder="Phone Number" style="width:100%;padding:8px;margin:5px 0;border:1px solid var(--glass);border-radius:8px;">
+        <select id="paymentType" style="width:100%;padding:8px;margin:5px 0;border:1px solid var(--glass);border-radius:8px;">
+          <option value="Cash on Delivery">Cash on Delivery</option>
+          <option value="Online Payment">Online Payment</option>
+        </select>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+          <div class="small">Subtotal</div>
+          <div style="font-weight:900" id="cartSubtotal">₹0</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:6px">
+          <button id="checkoutBtn" class="add-btn" style="flex:1">Confirm Order</button>
+          <button id="continueShop" class="add-btn" style="background:transparent;border:1px solid var(--glass);color:var(--accent)">Continue</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav" role="navigation" aria-label="Bottom navigation">
+    <div class="nav-item active" id="navHome">
+      <div>🏠</div>
+      <div>Home</div>
+    </div>
+    <div class="nav-item" id="navCategories">
+      <div>🗂️</div>
+      <div>Categories</div>
+    </div>
+    <div class="nav-item" id="navCart">
+      <div>🛒</div>
+      <div>Cart <span id="navCartCount" style="font-weight:800;margin-left:6px"></span></div>
+    </div>
+    <div class="nav-item" id="navAccount">
+      <div>👤</div>
+      <div>Account</div>
+    </div>
+  </nav>
+
+</div>
+
+<div id="imageModal" class="image-modal">
+  <div class="modal-content">
+    <span class="close-btn" id="closeModal">&times;</span>
+    <img id="enlargedImage" src="" alt="Enlarged Product Image">
+  </div>
+</div>
+
+<script>
+/* -------------------------
+   Data & initial state
+   ------------------------- */
+
+/* REPLACED: categories fixed to 4 */
+const CATEGORIES = ["All", "Food", "Electronics", "Fruits & Vegetables"];
+
+/* PRODUCTS: 60 items (20 per category) */
+const PRODUCTS = [
+  // ===== FOOD (21 items) =====
+  { id:1, name:"Fresh Cow Milk 1L", price:55, cat:"Food", badge:"1L", img:"https://via.placeholder.com/150/ffc0cb?text=Milk" },
+  { id:2, name:"Parle-G Biscuits 200g", price:30, cat:"Food", badge:"200g", img:"https://via.placeholder.com/150/add8e6?text=Parle-G" },
+  { id:3, name:"Maggi 2-Minute Noodles", price:12, cat:"Food", badge:"70g", img:"https://via.placeholder.com/150/90ee90?text=Maggi" },
+  { id:4, name:"Amul Butter 100g", price:95, cat:"Food", badge:"100g", img:"https://via.placeholder.com/150/ffebcd?text=Butter" },
+  { id:5, name:"Sunflower Oil 1L", price:180, cat:"Food", badge:"1L", img:"https://via.placeholder.com/150/ffff99?text=Oil" },
+  { id:6, name:"Basmati Rice 1kg", price:95, cat:"Food", badge:"1kg", img:"https://via.placeholder.com/150/f0e68c?text=Rice" },
+  { id:7, name:"Bread Loaf", price:40, cat:"Food", badge:"400g", img:"https://via.placeholder.com/150/ffe4b5?text=Bread" },
+  { id:8, name:"Pepsi 1.25L", price:70, cat:"Food", badge:"1.25L", img:"https://via.placeholder.com/150/1e90ff?text=Pepsi" },
+  { id:9, name:"Lays Chips 100g", price:45, cat:"Food", badge:"100g", img:"https://via.placeholder.com/150/ffd700?text=Lays" },
+  { id:10, name:"Oreo Biscuits", price:30, cat:"Food", badge:"120g", img:"https://via.placeholder.com/150/a9a9a9?text=Oreo" },
+  { id:11, name:"Paneer 200g", price:150, cat:"Food", badge:"200g", img:"https://via.placeholder.com/150/f0f8ff?text=Paneer" },
+  { id:12, name:"MTR Masala Dosa Mix", price:80, cat:"Food", badge:"200g", img:"https://via.placeholder.com/150/ffdead?text=Dosa+Mix" },
+  { id:13, name:"Cold Coffee 250ml", price:45, cat:"Food", badge:"250ml", img:"https://via.placeholder.com/150/d2b48c?text=Coffee" },
+
+
+
+
+  { id:14, name:"Amul Pure Ghee", price:603,original_price: 650, cat:"Food", badge:"1L", img:"amul.jpg" },
+
+
+  { id:15, name:"Fortune Premium Kachi Ghani Pure Mustard", price:189,original_price:220, cat:"Food", badge:"910g", img:"pa.jpg" },
+
+
+  { id:16, name:"Nandi besan", price:49, cat:"Food", badge:"500g", img:"besan.jpg" },
+
+  { id:17, name:"Fortune Soya Health Refined Soyabean Oil ", price:149,original_price:160 , cat:"Food", badge:"870g", img:"telk.jpg" },
+
+  { id:18, name:"Rajdhani Toor Dal/Arhar Dal", price:160,original_price: 204, cat:"Food", badge:"1kg", img:"dal.jpg" },
+
+  { id:20, name:"India Gate Everyday Pure Basmati Rice (Medium Grain)", price:"356",original_price: 490, cat:"Food", badge:"5g", img:"indiagate.jpg" },
+  // ADDED: Aashirvaad Atta
+  { id:21, name:"Aashirvaad Atta (100% Atta, 0% Maida)", price:244, original_price: 259, cat:"Food", badge:"5kg", img:"ashirvad.jpg"},
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  // ===== ELECTRONICS (20 items) =====
+  { id:22, name:"Earphones", price:299, cat:"Electronics", badge:"Wired", img:"https://via.placeholder.com/150/e0ffff?text=Earphones" },
+  { id:23, name:"Bluetooth Speaker", price:1299, cat:"Electronics", badge:"5W", img:"https://via.placeholder.com/150/b0c4de?text=Speaker" },
+  { id:24, name:"USB Cable", price:150, cat:"Electronics", badge:"1m", img:"https://via.placeholder.com/150/87ceeb?text=USB+Cable" },
+  { id:25, name:"Power Bank 10000mAh", price:899, cat:"Electronics", badge:"10k mAh", img:"https://via.placeholder.com/150/9370db?text=Power+Bank" },
+  { id:26, name:"Smart Watch", price:1999, cat:"Electronics", badge:"Bluetooth", img:"https://via.placeholder.com/150/a52a2a?text=Smart+Watch" },
+  { id:27, name:"Laptop Stand", price:699, cat:"Electronics", badge:"Adjustable", img:"https://via.placeholder.com/150/f5f5dc?text=Laptop+Stand" },
+  { id:28, name:"Wireless Mouse", price:399, cat:"Electronics", badge:"2.4GHz", img:"https://via.placeholder.com/150/bdb76b?text=Mouse" },
+  { id:29, name:"Keyboard", price:599, cat:"Electronics", badge:"USB", img:"https://via.placeholder.com/150/6a5acd?text=Keyboard" },
+  { id:30, name:"LED Bulb", price:99, cat:"Electronics", badge:"9W", img:"https://via.placeholder.com/150/fffacd?text=LED+Bulb" },
+  { id:31, name:"Phone Charger", price:349, cat:"Electronics", badge:"18W", img:"https://via.placeholder.com/150/ffa07a?text=Charger" },
+  { id:32, name:"Headphones", price:899, cat:"Electronics", badge:"Over-ear", img:"https://via.placeholder.com/150/8b4513?text=Headphones" },
+  { id:33, name:"Table Fan", price:1299, cat:"Electronics", badge:"Portable", img:"https://via.placeholder.com/150/b0e0e6?text=Table+Fan" },
+  { id:34, name:"Extension Board", price:399, cat:"Electronics", badge:"4 sockets", img:"https://via.placeholder.com/150/d8bfd8?text=Extension" },
+  { id:35, name:"USB Pendrive 32GB", price:499, cat:"Electronics", badge:"32GB", img:"https://via.placeholder.com/150/ffc0cb?text=Pendrive" },
+  { id:36, name:"Memory Card 64GB", price:799, cat:"Electronics", badge:"64GB", img:"https://via.placeholder.com/150/f0e68c?text=Memory+Card" },
+  { id:37, name:"Smart Bulb", price:899, cat:"Electronics", badge:"WiFi", img:"https://via.placeholder.com/150/ffffe0?text=Smart+Bulb" },
+  { id:38, name:"Phone Tripod", price:299, cat:"Electronics", badge:"Portable", img:"https://via.placeholder.com/150/b0c4de?text=Tripod" },
+  { id:39, name:"LED Strip Light", price:399, cat:"Electronics", badge:"5m", img:"https://via.placeholder.com/150/98fb98?text=Strip+Light" },
+  { id:40, name:"Electric Kettle", price:699, cat:"Electronics", badge:"1.5L", img:"https://via.placeholder.com/150/f08080?text=Kettle" },
+  { id:41, name:"Hair Dryer", price:899, cat:"Electronics", badge:"1200W", img:"https://via.placeholder.com/150/fa8072?text=Hair+Dryer" },
+
+  // ===== FRUITS & VEGETABLES (20 items) =====
+  { id:42, name:"Bananas (per dozen)", price:48, cat:"Fruits & Vegetables", badge:"12 pcs", img:"https://via.placeholder.com/150/ffff00?text=Bananas" },
+  { id:43, name:"Apples (1kg)", price:180, cat:"Fruits & Vegetables", badge:"1kg", img:"https://via.placeholder.com/150/ff4500?text=Apples" },
+  { id:44, name:"Potatoes (1kg)", price:40, cat:"Fruits & Vegetables", badge:"1kg", img:"https://via.placeholder.com/150/cd853f?text=Potatoes" },
+  { id:45, name:"Tomatoes (1kg)", price:50, cat:"Fruits & Vegetables", badge:"1kg", img:"https://via.placeholder.com/150/ff6347?text=Tomatoes" },
+  { id:46, name:"Onions (1kg)", price:55, cat:"Fruits & Vegetables", badge:"1kg", img:"https://via.placeholder.com/150/dda0dd?text=Onions" },
+  { id:47, name:"Cabbage (1 pc)", price:30, cat:"Fruits & Vegetables", badge:"1 pc", img:"https://via.placeholder.com/150/aaffaa?text=Cabbage" },
+  { id:48, name:"Cauliflower (1 pc)", price:45, cat:"Fruits & Vegetables", badge:"1 pc", img:"https://via.placeholder.com/150/f5f5f5?text=Cauliflower" },
+  { id:49, name:"Carrots (500g)", price:35, cat:"Fruits & Vegetables", badge:"500g", img:"https://via.placeholder.com/150/ff7f50?text=Carrots" },
+  { id:50, name:"Mangoes (1kg)", price:120, cat:"Fruits & Vegetables", badge:"1kg", img:"https://via.placeholder.com/150/ffd700?text=Mangoes" },
+  { id:51, name:"Grapes (500g)", price:90, cat:"Fruits & Vegetables", badge:"500g", img:"https://via.placeholder.com/150/800080?text=Grapes" },
+  { id:52, name:"Watermelon (1 pc)", price:80, cat:"Fruits & Vegetables", badge:"1 pc", img:"https://via.placeholder.com/150/f08080?text=Watermelon" },
+  { id:53, name:"Pineapple (1 pc)", price:90, cat:"Fruits & Vegetables", badge:"1 pc", img:"https://via.placeholder.com/150/f4a460?text=Pineapple" },
+  { id:54, name:"Papaya (1 pc)", price:60, cat:"Fruits & Vegetables", badge:"1 pc", img:"https://via.placeholder.com/150/ff7f50?text=Papaya" },
+  { id:55, name:"Cucumber (500g)", price:30, cat:"Fruits & Vegetables", badge:"500g", img:"https://via.placeholder.com/150/98fb98?text=Cucumber" },
+  { id:56, name:"Spinach (1 bunch)", price:25, cat:"Fruits & Vegetables", badge:"1 bunch", img:"https://via.placeholder.com/150/228b22?text=Spinach" },
+  { id:57, name:"Pumpkin (1kg)", price:40, cat:"Fruits & Vegetables", badge:"1kg", img:"https://via.placeholder.com/150/ff8c00?text=Pumpkin" },
+  { id:58, name:"Beans (500g)", price:45, cat:"Fruits & Vegetables", badge:"500g", img:"https://via.placeholder.com/150/a9a9a9?text=Beans" },
+  { id:59, name:"Guava (1kg)", price:70, cat:"Fruits & Vegetables", badge:"1kg", img:"https://via.placeholder.com/150/b0e0e6?text=Guava" },
+  { id:60, name:"Strawberries (250g)", price:120, cat:"Fruits & Vegetables", badge:"250g", img:"https://via.placeholder.com/150/ff0000?text=Strawberries" },
+  { id:61, name:"Brinjal (500g)", price:35, cat:"Fruits & Vegetables", badge:"500g", img:"https://via.placeholder.com/150/800080?text=Brinjal" }
+];
+
+const LS_KEYS = {
+  cart: 'kexpress_cart_v1',
+  theme: 'kexpress_theme_v1',
+  location: 'kexpress_loc_v1'
+};
+
+let state = {
+  cart: JSON.parse(localStorage.getItem(LS_KEYS.cart) || '{}'), // {id: qty}
+  theme: localStorage.getItem(LS_KEYS.theme) || null,
+  location: localStorage.getItem(LS_KEYS.location) || 'panki kanpur',
+  filter: 'All',
+  search: ''
+};
+
+/* -------------------------
+   Helpers
+   ------------------------- */
+const $ = id => document.getElementById(id);
+const format = n => '₹' + Number(n).toFixed(0);
+const cartItems = () => {
+  return Object.keys(state.cart).map(id => {
+    const p = PRODUCTS.find(x => x.id == id);
+    return p ? { ...p, qty: state.cart[id] } : null;
+  }).filter(Boolean);
+};
+const cartCount = () => Object.values(state.cart).reduce((s,v)=>s+v,0);
+const cartTotal = () => cartItems().reduce((s,i)=>s + i.price * i.qty, 0);
+
+/* -------------------------
+   Theme (light/dark/system)
+   ------------------------- */
+function applyTheme(t){
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  let useDark;
+  if(t === 'system' || (t===null && state.theme===null)) useDark = prefersDark;
+  else useDark = (t === 'dark' || state.theme === 'dark');
+
+  if(useDark) document.body.classList.add('dark');
+  else document.body.classList.remove('dark');
+
+  // button text
+  $('themeToggle').textContent = useDark ? '☀️' : '🌙';
+  // persist if explicit
+  if(typeof t === 'string') {
+    state.theme = t;
+    localStorage.setItem(LS_KEYS.theme, t);
+  }
+}
+
+/* -------------------------
+   Render categories (use fixed CATEGORIES)
+   ------------------------- */ 
+function renderCategories(){
+  const container = $('cats');
+  container.innerHTML = '';
+  CATEGORIES.forEach(c=>{
+    const div = document.createElement('div');
+    div.className = 'cat' + (state.filter === c ? ' active' : '');
+    div.innerHTML = `<div class="circle">${c[0]}</div><p>${c}</p>`;
+    div.addEventListener('click', () => {
+      state.filter = c;
+      renderCategories();
+      renderProducts();
+      // scroll selected into view
+      div.scrollIntoView({behavior:'smooth', inline:'center'});
+    });
+    container.appendChild(div);
+  });
+}
+
+/* -------------------------
+   Render products
+   ------------------------- */
+function renderProducts(){
+  const list = $('productList');
+  const q = state.search.trim().toLowerCase();
+  const items = PRODUCTS.filter(p => {
+    if(state.filter !== 'All' && p.cat !== state.filter) return false;
+    if(q && !(p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  list.innerHTML = '';
+  if(items.length === 0){
+    list.innerHTML = `<div style="padding:16px;border-radius:12px;background:var(--card);border:1px solid var(--glass);text-align:center;color:var(--muted)">No products found.</div>`;
+    return;
+  }
+
+  items.forEach(p => {
+    const row = document.createElement('article');
+    row.className = 'product';
+    row.innerHTML = `
+      <div class="img" aria-hidden="true">
+        <img src="${p.img}" alt="${p.name}">
+      </div>
+      <div class="meta">
+        <div class="title">${p.name}</div>
+        <div class="sub small">${p.cat} • ${p.badge || ''}</div>
+        <div class="row" style="margin-top:8px;">
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="price">
+              ${format(p.price)}
+              ${p.original_price ? `<del style="color:var(--muted); font-size:12px; font-weight:normal; margin-left:4px;">${format(p.original_price)}</del>` : ''}
+              ${p.original_price ? `<span style="color:var(--success); font-weight:normal; font-size:12px; margin-left:8px;">${Math.round((p.original_price - p.price) / p.original_price * 100)}% OFF</span>` : ''}
+            </div>
+          </div>
+          <div class="add-wrap" data-id="${p.id}">
+            </div>
+        </div>
+      </div>
+    `;
+    const addWrap = row.querySelector('.add-wrap');
+    const productImg = row.querySelector('.product .img img'); // Get the image element
+
+    // Event listener for image click
+    productImg.addEventListener('click', () => {
+      openImageModal(p.img, p.name);
+    });
+
+    // if in cart -> show qty controls
+    const qty = state.cart[p.id] || 0;
+    if(qty > 0){
+      addWrap.innerHTML = `
+        <div class="qty" data-id="${p.id}">
+          <button class="dec" aria-label="Decrease">−</button>
+          <div class="count">${qty}</div>
+          <button class="inc" aria-label="Increase">+</button>
+        </div>
+      `;
+    } else {
+      addWrap.innerHTML = `<button class="add-btn" data-id="${p.id}">ADD</button>`;
+    }
+
+    // events
+    addWrap.addEventListener('click', (ev) => {
+      const id = p.id;
+      if(ev.target.matches('.add-btn')){
+        state.cart[id] = (state.cart[id] || 0) + 1;
+        saveCart();
+        renderProducts();
+        renderCartPill();
+      } else if(ev.target.matches('.inc')){
+        state.cart[id] = (state.cart[id] || 0) + 1;
+        saveCart();
+        renderProducts();
+        renderCartPill();
+      } else if(ev.target.matches('.dec')){
+        state.cart[id] = Math.max(0, (state.cart[id]||0) - 1);
+        if(state.cart[id] === 0) delete state.cart[id];
+        saveCart();
+        renderProducts();
+        renderCartPill();
+      }
+    });
+
+    list.appendChild(row);
+  });
+}
+
+/* -------------------------
+   Cart drawer & pill
+   ------------------------- */
+function renderCartPill(){
+  const pill = $('cartPill');
+  const count = cartCount();
+  if(count === 0) { pill.style.display = 'none'; }
+  else {
+    pill.style.display = 'flex';
+    $('cartCountP').textContent = count;
+    $('cartTotalP').textContent = format(cartTotal());
+    $('navCartCount').textContent = '(' + count + ')';
+  }
+}
+
+function renderCart(){
+  const body = $('cartBody');
+  const items = cartItems();
+  body.innerHTML = '';
+  if(items.length === 0){
+    body.innerHTML = `<div style="text-align:center;color:var(--muted);padding:18px">Your cart is empty. Add items to start.</div>`;
+    $('cartSubtitle').textContent = '0 items';
+    $('cartSubtotal').textContent = format(0);
+    return;
+  }
+
+  items.forEach(it => {
+    const entry = document.createElement('div');
+    entry.className = 'cart-item';
+    entry.innerHTML = `
+      <div class="ci-img">
+        <img src="${it.img}" alt="${it.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;">
+      </div>
+      <div style="flex:1">
+        <div style="font-weight:800">${it.name}</div>
+        <div class="small" style="margin-top:6px">${format(it.price)} × ${it.qty} = <strong>${format(it.price * it.qty)}</strong></div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+        <div class="qty" data-id="${it.id}">
+          <button class="dec">−</button>
+          <div class="count">${it.qty}</div>
+          <button class="inc">+</button>
+        </div>
+        <button class="small" data-remove="${it.id}" style="background:transparent;border:0;color:var(--danger);cursor:pointer">Remove</button>
+      </div>
+    `;
+    // qty clicks
+    entry.querySelector('.qty').addEventListener('click', (e) => {
+      if(e.target.classList.contains('inc')){
+        state.cart[it.id] = (state.cart[it.id] || 0) + 1;
+      } else if(e.target.classList.contains('dec')){
+        state.cart[it.id] = Math.max(0, (state.cart[it.id]||0) - 1);
+        if(state.cart[it.id] === 0) delete state.cart[it.id];
+      }
+      saveCart();
+      renderCart();
+      renderProducts();
+      renderCartPill();
+    });
+    // remove
+    const rm = entry.querySelector('[data-remove]');
+    rm.addEventListener('click', () => {
+      delete state.cart[it.id];
+      saveCart();
+      renderCart();
+      renderProducts();
+      renderCartPill();
+    });
+
+    body.appendChild(entry);
+  });
+
+  $('cartSubtitle').textContent = items.length + ' item' + (items.length>1?'s':'');
+  $('cartSubtotal').textContent = format(cartTotal());
+}
+
+/* -------------------------
+   Image Modal functionality
+   ------------------------- */
+const imageModal = $('imageModal');
+const enlargedImage = $('enlargedImage');
+const closeModalBtn = $('closeModal');
+
+function openImageModal(imgSrc, imgAlt) {
+  enlargedImage.src = imgSrc;
+  enlargedImage.alt = imgAlt;
+  imageModal.classList.add('visible');
+}
+
+function closeImageModal() {
+  imageModal.classList.remove('visible');
+}
+
+closeModalBtn.addEventListener('click', closeImageModal);
+window.addEventListener('click', (e) => {
+  if (e.target === imageModal) {
+    closeImageModal();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && imageModal.classList.contains('visible')) {
+    closeImageModal();
+  }
+});
+
+/* -------------------------
+   Storage helpers
+   ------------------------- */
+function saveCart(){
+  localStorage.setItem(LS_KEYS.cart, JSON.stringify(state.cart));
+}
+
+/* -------------------------
+   UI wiring
+   ------------------------- */
+$('search').addEventListener('input', (e) => {
+  state.search = e.target.value;
+  renderProducts();
+});
+
+$('themeToggle').addEventListener('click', () => {
+  const current = document.body.classList.contains('dark') ? 'dark' : 'light';
+  const next = (current === 'dark') ? 'light' : 'dark';
+  applyTheme(next);
+  localStorage.setItem(LS_KEYS.theme, next);
+});
+
+$('openCartTop').addEventListener('click', openCart);
+$('cartPill').addEventListener('click', openCart);
+$('closeCart').addEventListener('click', closeCart);
+$('continueShop').addEventListener('click', closeCart);
+$('clearCartTop').addEventListener('click', () => {
+  if(confirm('Clear entire cart?')) {
+    state.cart = {};
+    saveCart(); renderCart(); renderProducts(); renderCartPill();
+  }
+});
+
+$('checkoutBtn').addEventListener('click', () => {
+  // This handler is replaced below with checkout that includes customer details
+  // kept for compatibility - actual checkout is implemented further down
+});
+
+$('cartPill').addEventListener('click', openCart);
+$('navCart').addEventListener('click', openCart);
+$('homeBtn').addEventListener('click', () => {
+  // scroll to top and reset filters
+  window.scrollTo({top:0,behavior:'smooth'});
+  state.filter = 'All'; renderCategories(); renderProducts();
+});
+
+function openCart(){
+  $('cartDrawer').classList.add('open');
+  $('cartDrawer').setAttribute('aria-hidden','false');
+  renderCart();
+}
+function closeCart(){
+  $('cartDrawer').classList.remove('open');
+  $('cartDrawer').setAttribute('aria-hidden','true');
+}
+
+/* bottom nav highlights (simple) */
+document.querySelectorAll('.nav-item').forEach(n => {
+  n.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+    n.classList.add('active');
+    if(n.id === 'navCategories') document.querySelector('#cats').scrollIntoView({behavior:'smooth'});
+    if(n.id === 'navHome') window.scrollTo({top:0,behavior:'smooth'});
+    if(n.id === 'navAccount') alert('Account area (demo)');
+  });
+});
+
+/* location change (kept for popup below) */
+$('locationBtn').addEventListener('click', () => {
+  const loc = prompt('Enter delivery location:', state.location || 'panki kanpur');
+  if(loc){
+    state.location = loc;
+    localStorage.setItem(LS_KEYS.location, loc);
+    $('locationBtn').textContent = loc + ' ▾';
+    // preserve previous behavior: show popup if outside Kanpur
+    if(!/kanpur/i.test(loc)){
+      showPopup();
+    }
+  }
+});
+
+/* -------------------------
+   Checkout with WhatsApp -> final integration
+   ------------------------- */
+document.getElementById('checkoutBtn').addEventListener('click', () => {
+  const items = cartItems();
+  if(items.length === 0){
+    alert('Your cart is empty!');
+    return;
+  }
+
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  const payment = document.getElementById('paymentType').value;
+  if(!name || !phone){
+    alert('Please enter your name and phone number!');
+    return;
+  }
+
+  const orderTime = new Date().toLocaleString();
+  let msg = `🛒 *New Order on KEXPRESS*%0A%0A📅 Time: ${orderTime}%0A👤 Name: ${encodeURIComponent(name)}%0A📞 Phone: ${encodeURIComponent(phone)}%0A💳 Payment: ${encodeURIComponent(payment)}%0A📍 Location: ${encodeURIComponent(state.location)}%0A%0A🧾 Products:%0A`;
+
+  items.forEach(it => {
+    msg += `- ${encodeURIComponent(it.qty + ' × ' + it.name)} = ${encodeURIComponent('₹' + (it.price * it.qty))}%0A`;
+  });
+
+  msg += `%0A💰 Total: ${encodeURIComponent('₹' + cartTotal())}%0A%0A✅ Please confirm the order.`;
+
+  // send to +91 9369604917
+  const waNumber = '919369604917';
+  const waUrl = `https://wa.me/${waNumber}?text=${msg}`;
+  // open whatsapp
+  window.open(waUrl, '_blank');
+});
+
+/* -------------------------
+   Init on load
+   ------------------------- */
+(function init(){
+  // theme: respect saved or system
+  const savedTheme = localStorage.getItem(LS_KEYS.theme);
+  if(savedTheme) applyTheme(savedTheme);
+  else applyTheme('system');
+
+  // location
+  if(state.location){
+    $('locationBtn').textContent = state.location + ' ▾';
+  }
+
+  renderCategories();
+  renderProducts();
+  renderCartPill();
+  renderCart();
+
+  // keyboard accessibility: close cart on Esc
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape') closeCart();
+  });
+})();
+
+/* -------------------------
+   Popup control (Kanpur check)
+   ------------------------- */
+function showPopup(){
+  const popup=document.getElementById('servicePopup');
+  const box=document.getElementById('popupBox');
+  popup.style.display='flex';
+  setTimeout(()=>{box.style.transform='scale(1)';box.style.opacity='1';},50);
+}
+function closePopup(){
+  const popup=document.getElementById('servicePopup');
+  const box=document.getElementById('popupBox');
+  box.style.transform='scale(0.8)';
+  box.style.opacity='0';
+  setTimeout(()=>popup.style.display='none',300);
+}
+</script>
+</body>
+</html>
